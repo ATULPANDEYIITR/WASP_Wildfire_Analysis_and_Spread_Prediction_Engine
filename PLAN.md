@@ -11,7 +11,7 @@
 - [x] Add continuous integration for supported Python versions and the C++17 build.
 - [x] Document installation, usage, scenario fields, model assumptions, limitations, architecture, and troubleshooting.
 - [x] Add a changelog, environment template, and generated-file exclusions.
-- [ ] Verify a fresh checkout using the documented commands and confirm hosted CI completes successfully.
+- [x] Verify a fresh checkout using the documented commands and confirm hosted CI completes successfully (GitHub Actions run #7 passed on a clean runner).
 - [ ] Create a release tag after hosted CI is green (tag creation is not exposed by the connected GitHub interface).
 
 ## Milestones
