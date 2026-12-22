@@ -27,8 +27,6 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install package and development checks
         run: python -m pip install -e ".[dev]"
-      - name: Inspect Ruff autofix diff (temporary)
-        run: ruff check --diff wasp tests main.py || true
       - name: Lint
         run: ruff check wasp tests main.py
       - name: Compile Python sources

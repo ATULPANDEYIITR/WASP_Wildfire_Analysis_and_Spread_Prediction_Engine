@@ -12,7 +12,6 @@ from pathlib import Path
 
 from .model import Scenario, ScenarioError, simulate, simulate_ensemble
 
-
 MAX_SCENARIO_BYTES = 32 * 1024 * 1024
 
 
