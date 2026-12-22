@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0 - 2026-12-22
+
+- Add reproducible multi-run ensemble analysis and per-cell empirical ignition-frequency grids.
+- Report distribution summaries for burned cells, burned fraction, estimated area, and last ignition step.
+- Validate direct spread-probability inputs and correct the spread-step metric to exclude empty rounds.
+- Reject duplicate JSON keys, invalid UTF-8, deeply nested input, oversized scenario files, and oversized rasters.
+- Add ensemble CLI documentation, CI coverage, and regression tests.
+- Bump the Python package and CMake project version to 1.1.0.
+
 ## 1.0.0 - 2026-12-22
 
 - Replace initialization-only stubs with a validated, seeded wildfire grid simulation.

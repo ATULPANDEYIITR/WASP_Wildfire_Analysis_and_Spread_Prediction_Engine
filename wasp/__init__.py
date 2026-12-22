@@ -9,12 +9,13 @@ from .model import (
     SimulationResult,
     Weather,
     simulate,
+    simulate_ensemble,
     spread_probability,
 )
 
 __all__ = [
     "MODEL_NAME", "Grid", "ModelConfig", "Scenario", "ScenarioError",
-    "SimulationResult", "Weather", "simulate", "spread_probability",
+    "SimulationResult", "Weather", "simulate", "simulate_ensemble", "spread_probability",
 ]
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"

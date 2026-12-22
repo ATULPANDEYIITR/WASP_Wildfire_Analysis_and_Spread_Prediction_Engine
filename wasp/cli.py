@@ -10,17 +10,36 @@ import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
-from .model import Scenario, ScenarioError, simulate
+from .model import Scenario, ScenarioError, simulate, simulate_ensemble
+
+
+MAX_SCENARIO_BYTES = 32 * 1024 * 1024
+
+
+def _reject_duplicate_keys(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    """Reject duplicate keys instead of silently accepting the last value."""
+    result: dict[str, object] = {}
+    for key, value in pairs:
+        if key in result:
+            raise ScenarioError(f"duplicate JSON object key: {key}")
+        result[key] = value
+    return result
 
 
 def _load_scenario(path: Path) -> Scenario:
     try:
+        if path.stat().st_size > MAX_SCENARIO_BYTES:
+            raise ScenarioError(f"scenario file exceeds the {MAX_SCENARIO_BYTES // (1024 * 1024)} MiB size limit")
         with path.open("r", encoding="utf-8") as stream:
-            raw = json.load(stream)
+            raw = json.load(stream, object_pairs_hook=_reject_duplicate_keys)
     except FileNotFoundError as exc:
         raise ScenarioError(f"input file not found: {path}") from exc
     except json.JSONDecodeError as exc:
         raise ScenarioError(f"invalid JSON in {path} at line {exc.lineno}, column {exc.colno}: {exc.msg}") from exc
+    except UnicodeDecodeError as exc:
+        raise ScenarioError(f"scenario file is not valid UTF-8: {path}") from exc
+    except RecursionError as exc:
+        raise ScenarioError(f"scenario JSON nesting is too deep: {path}") from exc
     except OSError as exc:
         raise ScenarioError(f"could not read {path}: {exc}") from exc
     return Scenario.from_dict(raw)
@@ -60,6 +79,11 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("input", type=Path, help="path to scenario JSON")
     run.add_argument("--seed", type=int, default=42, help="integer random seed (default: 42)")
     run.add_argument("--output", type=Path, help="write result JSON to this path; stdout when omitted")
+    ensemble = commands.add_parser("ensemble", help="run repeated scenarios and estimate cell ignition frequencies")
+    ensemble.add_argument("input", type=Path, help="path to scenario JSON")
+    ensemble.add_argument("--runs", type=int, default=25, help="number of seeded runs (1..100; default: 25)")
+    ensemble.add_argument("--seed", type=int, default=42, help="first random seed (default: 42)")
+    ensemble.add_argument("--output", type=Path, help="write result JSON to this path; stdout when omitted")
     return parser
 
 
@@ -75,9 +99,11 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
                 "columns": scenario.grid.columns,
                 "ignition_points": len(scenario.ignitions),
             }
-        else:
+        elif args.command == "run":
             response = simulate(scenario, seed=args.seed).to_dict()
-        if args.command == "run" and args.output is not None:
+        else:
+            response = simulate_ensemble(scenario, runs=args.runs, seed=args.seed)
+        if args.command in {"run", "ensemble"} and args.output is not None:
             try:
                 _write_json_atomic(args.output, response)
             except OSError as exc:

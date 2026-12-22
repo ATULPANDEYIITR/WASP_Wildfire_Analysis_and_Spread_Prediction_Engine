@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(WASP_Wildfire_Analysis_and_Spread_Prediction_Engine VERSION 1.0.0 LANGUAGES CXX)
+project(WASP_Wildfire_Analysis_and_Spread_Prediction_Engine VERSION 1.1.0 LANGUAGES CXX)
 
 add_executable(wasp-kernel main.cpp)
 target_include_directories(wasp-kernel PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)

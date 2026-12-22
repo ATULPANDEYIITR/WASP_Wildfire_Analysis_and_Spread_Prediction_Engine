@@ -1,6 +1,6 @@
 import unittest
 
-from wasp import Scenario, ScenarioError, simulate, spread_probability
+from wasp import Scenario, ScenarioError, simulate, simulate_ensemble, spread_probability
 
 
 def small_scenario(**overrides):
@@ -47,6 +47,12 @@ class ScenarioValidationTests(unittest.TestCase):
         with self.assertRaisesRegex(ScenarioError, "finite"):
             Scenario.from_dict(data)
 
+    def test_integer_outside_float_range_is_rejected_cleanly(self):
+        data = small_scenario()
+        data["grid"]["elevation_m"][0][0] = 10**1000
+        with self.assertRaisesRegex(ScenarioError, "finite"):
+            Scenario.from_dict(data)
+
     def test_boolean_is_not_accepted_as_a_number(self):
         data = small_scenario()
         data["weather"]["wind_speed_kmh"] = True
@@ -82,6 +88,11 @@ class ScenarioValidationTests(unittest.TestCase):
         data["weather"]["wind_speed_kmh"] = 101
         with self.assertRaisesRegex(ScenarioError, "between 0 and 100"):
             Scenario.from_dict(data)
+
+    def test_oversized_grid_is_rejected_before_other_layers_are_parsed(self):
+        data = {"fuel_load": [[1] * 500 for _ in range(501)]}
+        with self.assertRaisesRegex(ScenarioError, "safety limit"):
+            Scenario.from_dict({"grid": data, "ignitions": [[0, 0]]})
 
 
 class SimulationTests(unittest.TestCase):
@@ -175,6 +186,51 @@ class SimulationTests(unittest.TestCase):
             uphill_sensitivity=2, distance_factor=1,
         )
         self.assertEqual(probability, 0.0)
+
+
+    def test_spread_probability_rejects_invalid_direct_inputs(self):
+        common = {
+            "base_probability": 0.35, "fuel_load": 0.8, "moisture": 0.2,
+            "wind_speed_kmh": 10, "wind_alignment": 0, "uphill_gradient": 0,
+            "uphill_sensitivity": 1, "distance_factor": 1,
+        }
+        for field, value in (("moisture", 1.1), ("wind_speed_kmh", -1), ("distance_factor", 0)):
+            with self.subTest(field=field), self.assertRaises(ScenarioError):
+                spread_probability(**(common | {field: value}))
+
+    def test_empty_fire_front_does_not_count_as_a_spread_step(self):
+        data = small_scenario()
+        data["grid"]["fuel_load"] = [[0, 0, 0], [0, 1, 0], [0, 0, 0]]
+        result = simulate(Scenario.from_dict(data), seed=1)
+        self.assertEqual(result.burned_cells, 1)
+        self.assertEqual(result.spread_steps, 0)
+
+
+class EnsembleTests(unittest.TestCase):
+    def test_ensemble_is_reproducible_and_returns_cell_frequencies(self):
+        scenario = Scenario.from_dict(small_scenario())
+        first = simulate_ensemble(scenario, runs=8, seed=100)
+        second = simulate_ensemble(scenario, runs=8, seed=100)
+        self.assertEqual(first, second)
+        self.assertEqual((first["seed_start"], first["seed_end"]), (100, 107))
+        self.assertEqual(first["burn_probability_grid"][1][1], 1.0)
+        self.assertTrue(all(0.0 <= value <= 1.0 for row in first["burn_probability_grid"] for value in row))
+
+    def test_single_run_ensemble_matches_single_simulation(self):
+        scenario = Scenario.from_dict(small_scenario())
+        single = simulate(scenario, seed=23)
+        ensemble = simulate_ensemble(scenario, runs=1, seed=23)
+        self.assertEqual(ensemble["summary"]["burned_cells"]["mean"], single.burned_cells)
+        self.assertEqual(ensemble["summary"]["spread_steps"]["mean"], single.spread_steps)
+        self.assertTrue(all(value in (0.0, 1.0) for row in ensemble["burn_probability_grid"] for value in row))
+
+    def test_ensemble_rejects_invalid_run_counts_and_seeds(self):
+        scenario = Scenario.from_dict(small_scenario())
+        for runs in (0, 101, True, 1.5):
+            with self.subTest(runs=runs), self.assertRaises(ScenarioError):
+                simulate_ensemble(scenario, runs=runs)
+        with self.assertRaisesRegex(ScenarioError, "seed must be an integer"):
+            simulate_ensemble(scenario, runs=1, seed=True)
 
 
 if __name__ == "__main__":

@@ -9,9 +9,11 @@ WASP is a reproducible, grid-based wildfire spread **scenario simulator**. It mo
 - Validates rectangular raster inputs and ignition coordinates before simulation.
 - Models fuel load, moisture, wind speed/direction, elevation gradient, and orthogonal/diagonal distance.
 - Uses synchronous 8-neighbour spread and a one-step burning front.
-- Uses an explicit random seed for reproducible stochastic scenarios.
-- Produces burned-cell counts, burned fraction, estimated area, spread-step counts, and per-cell ignition steps.
-- Offers `validate` and `run` commands with JSON output.
+- Uses explicit random seeds for reproducible stochastic scenarios.
+- Offers repeated-run ensemble analysis with per-cell empirical ignition frequencies and burned-area distributions.
+- Validates direct model inputs, rejects duplicate JSON keys, and bounds scenario file size and raster dimensions.
+- Produces burned-cell counts, burned fraction, estimated area, last ignition step, and per-cell ignition steps.
+- Offers `validate`, `run`, and `ensemble` commands with JSON output.
 - Includes a small C++17 reference probability kernel and CTest self-test.
 
 ## Requirements
@@ -27,6 +29,7 @@ Run from the repository root:
 ```bash
 python main.py validate examples/basic_scenario.json
 python main.py run examples/basic_scenario.json --seed 42 --output results/run-42.json
+python main.py ensemble examples/basic_scenario.json --runs 25 --seed 42 --output results/ensemble-42.json
 ```
 
 To print the simulation JSON directly to the terminal:
@@ -40,6 +43,7 @@ The same commands can be run as a module:
 ```bash
 python -m wasp.cli validate examples/basic_scenario.json
 python -m wasp.cli run examples/basic_scenario.json --seed 42
+python -m wasp.cli ensemble examples/basic_scenario.json --runs 25 --seed 42
 ```
 
 Install as a local command-line package (optional):
@@ -48,6 +52,7 @@ Install as a local command-line package (optional):
 python -m pip install .
 wasp validate examples/basic_scenario.json
 wasp run examples/basic_scenario.json --seed 42 --output results/run.json
+wasp ensemble examples/basic_scenario.json --runs 25 --seed 42 --output results/ensemble.json
 ```
 
 ## Scenario format
@@ -88,7 +93,7 @@ A scenario is a UTF-8 JSON object. The complete working example is `examples/bas
 | `model.cell_size_m` | Raster cell width/height | Greater than 0 and at most 10000 metres; default 30 |
 | `model.uphill_sensitivity` | Strength of elevation-gradient adjustment | 0..2; default 1 |
 
-All three raster matrices must be non-empty, rectangular, and exactly the same size. Values must be finite numbers; booleans are not accepted as numeric values. An ignition on a zero-fuel cell is rejected.
+All three raster matrices must be non-empty, rectangular, and exactly the same size. A scenario file is limited to 32 MiB and each raster is limited to 250,000 cells to bound input and simulation resource use. Values must be finite numbers; booleans are not accepted as numeric values. Duplicate JSON object keys and ignitions on zero-fuel cells are rejected.
 
 ## Model assumptions
 
@@ -102,18 +107,28 @@ All three raster matrices must be non-empty, rectangular, and exactly the same s
 
 The formula is intentionally transparent and simplified. Its coefficients are not empirically calibrated to a location or vegetation class. Results are conditional on the input grid and assumptions, not a claim about real-world fire spread.
 
+## Ensemble analysis
+
+Use `ensemble` to repeat a scenario with a sequence of deterministic seeds and inspect how sensitive the result is to the stochastic draws:
+
+```bash
+python main.py ensemble examples/basic_scenario.json --runs 100 --seed 42 --output results/ensemble.json
+```
+
+The command accepts 1 to 100 runs (default 25). Run `i` uses seed `seed + i`, starting at zero. The output contains mean, median, minimum, maximum, and population standard deviation for burned cells, burned fraction, estimated area, and last ignition step. `burn_probability_grid` reports the fraction of runs in which each cell ignited. These are empirical frequencies across the selected scenario runs, not calibrated real-world probabilities. Results depend on the scenario, model assumptions, run count, and seed range.
+
 ## Output
 
 The `run` command returns or writes a JSON document containing:
 
 - `summary.burned_cells` and `summary.total_cells`;
 - `summary.burned_fraction` and `summary.estimated_burned_area_m2`;
-- `summary.spread_steps`;
+- `summary.spread_steps`, defined as the latest step when any new cell ignited (zero when no cell spreads beyond the initial ignitions);
 - `new_ignitions_by_step`, starting with the number of initial ignition cells at step zero;
 - `ignition_step_grid`, where `-1` means the cell did not burn and `0` marks an initial ignition;
 - `burned_grid`, a boolean raster suitable for downstream visualization.
 
-The area is a geometric estimate (`burned cells × cell size²`) and does not account for geospatial projection distortion or sub-cell fire boundaries.
+The area is a geometric estimate (`burned cells × cell size²`) and does not account for geospatial projection distortion or sub-cell fire boundaries. Ensemble outputs provide distributions rather than a single cell-level ignition timeline.
 
 ## C++ reference kernel
 
@@ -146,17 +161,23 @@ main.py / wasp.cli
         v
 JSON scenario -> Scenario validation -> Grid / Weather / ModelConfig
                                       |
-                                      v
-                             wasp.model.simulate
+                          +-----------+-----------+
+                          |                       |
+                          v                       v
+                wasp.model.simulate     wasp.model.simulate_ensemble
+                          |                       |
+                          v                       v
+                SimulationResult       frequency grid + distributions
+                          +-----------+-----------+
                                       |
                                       v
-                     SimulationResult -> JSON output
+                                  JSON output
 
 main.cpp -> include/wasp/spread_probability.hpp (optional C++17 reference)
 ```
 
-- `wasp/model.py`: scenario schema validation, probability factors, simulation loop, and result serialization.
-- `wasp/cli.py`: file handling, command parsing, validation, and atomic result writing.
+- `wasp/model.py`: scenario schema validation, probability factors, single-run simulation, and repeat-run ensemble statistics.
+- `wasp/cli.py`: bounded file handling, duplicate-key detection, command parsing, validation, and atomic result writing.
 - `tests/`: validation, deterministic simulation, model edge cases, and CLI coverage.
 - `examples/`: example scenario inputs.
 - `.github/workflows/ci.yml`: automated Python and C++ build/test checks.
@@ -172,7 +193,9 @@ WASP is a local command-line application. No web server, hosted service, or depl
 ## Troubleshooting
 
 - **`input file not found`**: check the path and run the command from the repository root, or provide an absolute path.
-- **`invalid JSON`**: validate commas, quotes, brackets, and numeric values in the scenario file.
+- **`invalid JSON`**: validate commas, quotes, brackets, UTF-8 encoding, unique object keys, and numeric values in the scenario file.
+- **scenario size or grid safety-limit error**: reduce the input file to 32 MiB or less and keep each raster at or below 250,000 cells.
+- **ensemble run-count error**: set `--runs` to an integer between 1 and 100.
 - **grid dimension errors**: `fuel_load`, `moisture`, and `elevation_m` must have identical row and column counts.
 - **ignition validation errors**: coordinates are zero-based `[row, column]`, unique, within the grid, and must point to a cell with fuel greater than zero.
 - **no spread beyond ignition cells**: inspect fuel values, moisture, wind, base probability, and the selected seed. Stochastic outcomes can differ between seeds.

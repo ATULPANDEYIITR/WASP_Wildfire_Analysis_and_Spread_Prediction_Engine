@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wasp-wildfire-engine"
-version = "1.0.0"
+version = "1.1.0"
 description = "A reproducible grid-based wildfire spread scenario simulator"
 readme = "README.md"
 requires-python = ">=3.10"

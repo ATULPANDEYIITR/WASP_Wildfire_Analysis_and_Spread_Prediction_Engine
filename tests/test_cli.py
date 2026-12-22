@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from wasp.cli import run_cli
+from wasp.cli import MAX_SCENARIO_BYTES, run_cli
 
 EXAMPLE = Path(__file__).parents[1] / "examples" / "basic_scenario.json"
 
@@ -54,6 +54,74 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("invalid JSON", stderr.getvalue())
 
+
+    def test_duplicate_json_keys_are_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            invalid = Path(directory) / "duplicate.json"
+            invalid.write_text('{"grid": {}, "grid": {}}', encoding="utf-8")
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                code = run_cli(["validate", str(invalid)])
+        self.assertEqual(code, 2)
+        self.assertIn("duplicate JSON object key", stderr.getvalue())
+
+    def test_non_utf8_scenario_file_returns_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            invalid = Path(directory) / "non-utf8.json"
+            invalid.write_bytes(b"\xff\xfe\x00")
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                code = run_cli(["validate", str(invalid)])
+        self.assertEqual(code, 2)
+        self.assertIn("not valid UTF-8", stderr.getvalue())
+
+    def test_oversized_scenario_file_is_rejected_before_parsing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            oversized = Path(directory) / "oversized.json"
+            with oversized.open("wb") as stream:
+                stream.truncate(MAX_SCENARIO_BYTES + 1)
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                code = run_cli(["validate", str(oversized)])
+        self.assertEqual(code, 2)
+        self.assertIn("32 MiB size limit", stderr.getvalue())
+
+    def test_deeply_nested_non_object_json_returns_validation_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            nested = Path(directory) / "nested.json"
+            nested.write_text("[" * 1200 + "]" * 1200, encoding="utf-8")
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                code = run_cli(["validate", str(nested)])
+        self.assertEqual(code, 2)
+        self.assertIn("scenario root must be a JSON object", stderr.getvalue())
+
+    def test_ensemble_command_emits_reproducible_summary(self):
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            code = run_cli(["ensemble", str(EXAMPLE), "--runs", "3", "--seed", "12"])
+        self.assertEqual(code, 0)
+        result = json.loads(stdout.getvalue())
+        self.assertEqual(result["runs"], 3)
+        self.assertEqual((result["seed_start"], result["seed_end"]), (12, 14))
+        self.assertEqual(len(result["burn_probability_grid"]), 5)
+
+    def test_ensemble_output_file_is_written(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "nested" / "ensemble.json"
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = run_cli(["ensemble", str(EXAMPLE), "--runs", "2", "--output", str(output)])
+            self.assertEqual(code, 0)
+            payload = json.loads(output.read_text(encoding="utf-8"))
+            self.assertEqual(payload["runs"], 2)
+
+    def test_ensemble_command_rejects_run_count_above_limit(self):
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code = run_cli(["ensemble", str(EXAMPLE), "--runs", "101"])
+        self.assertEqual(code, 2)
+        self.assertIn("runs must be an integer", stderr.getvalue())
 
 if __name__ == "__main__":
     unittest.main()

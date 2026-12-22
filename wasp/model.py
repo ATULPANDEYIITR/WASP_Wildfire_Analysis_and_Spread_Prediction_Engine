@@ -11,9 +11,12 @@ import math
 import random
 from collections.abc import Mapping
 from dataclasses import dataclass
+from statistics import fmean, median, pstdev
 from typing import Any
 
 MODEL_NAME = "WASP grid spread model"
+MAX_GRID_CELLS = 250_000
+MAX_ENSEMBLE_RUNS = 100
 _NEIGHBOURS = (
     (-1, -1), (-1, 0), (-1, 1),
     (0, -1),            (0, 1),
@@ -28,7 +31,10 @@ class ScenarioError(ValueError):
 def _number(value: Any, field: str) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ScenarioError(f"{field} must be a number")
-    result = float(value)
+    try:
+        result = float(value)
+    except (OverflowError, ValueError) as exc:
+        raise ScenarioError(f"{field} must be finite") from exc
     if not math.isfinite(result):
         raise ScenarioError(f"{field} must be finite")
     return result
@@ -44,6 +50,8 @@ def _bounded_number(value: Any, field: str, low: float, high: float) -> float:
 def _matrix(value: Any, field: str, *, bounded: bool) -> tuple[tuple[float, ...], ...]:
     if not isinstance(value, list) or not value:
         raise ScenarioError(f"grid.{field} must be a non-empty 2D array")
+    if len(value) > MAX_GRID_CELLS:
+        raise ScenarioError(f"grid.{field} exceeds the {MAX_GRID_CELLS:,}-cell safety limit")
     rows: list[tuple[float, ...]] = []
     width: int | None = None
     for row_index, row in enumerate(value):
@@ -51,6 +59,8 @@ def _matrix(value: Any, field: str, *, bounded: bool) -> tuple[tuple[float, ...]
             raise ScenarioError(f"grid.{field}[{row_index}] must be a non-empty array")
         if width is None:
             width = len(row)
+            if len(value) * width > MAX_GRID_CELLS:
+                raise ScenarioError(f"grid.{field} exceeds the {MAX_GRID_CELLS:,}-cell safety limit")
         elif len(row) != width:
             raise ScenarioError(f"grid.{field} must be rectangular")
         parsed: list[float] = []
@@ -189,7 +199,19 @@ def spread_probability(
     uphill_sensitivity: float,
     distance_factor: float,
 ) -> float:
-    """Return the model's per-neighbour ignition probability in [0, 1]."""
+    """Return a validated per-neighbour ignition probability in [0, 1]."""
+    base_probability = _bounded_number(base_probability, "base_probability", 0.0, 1.0)
+    if base_probability <= 0.0:
+        raise ScenarioError("base_probability must be greater than 0")
+    fuel_load = _bounded_number(fuel_load, "fuel_load", 0.0, 1.0)
+    moisture = _bounded_number(moisture, "moisture", 0.0, 1.0)
+    wind_speed_kmh = _bounded_number(wind_speed_kmh, "wind_speed_kmh", 0.0, 100.0)
+    wind_alignment = _bounded_number(wind_alignment, "wind_alignment", -1.0, 1.0)
+    uphill_gradient = _number(uphill_gradient, "uphill_gradient")
+    uphill_sensitivity = _bounded_number(uphill_sensitivity, "uphill_sensitivity", 0.0, 2.0)
+    distance_factor = _bounded_number(distance_factor, "distance_factor", 0.0, 1.0)
+    if distance_factor <= 0.0:
+        raise ScenarioError("distance_factor must be greater than 0")
     if fuel_load <= 0.0:
         return 0.0
     wind_exponent = _clamp(0.35 * (wind_speed_kmh / 20.0) * wind_alignment, -1.0, math.log(2.5))
@@ -222,7 +244,8 @@ class SimulationResult:
 
     @property
     def spread_steps(self) -> int:
-        return max(0, len(self.new_ignitions_by_step) - 1)
+        """Return the last step at which a new cell ignited (zero if none did)."""
+        return max((value for row in self.ignition_step_grid for value in row), default=0)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -314,3 +337,64 @@ def simulate(scenario: Scenario, seed: int = 42) -> SimulationResult:
         ignition_step_grid=tuple(tuple(row) for row in ignition_steps),
         new_ignitions_by_step=tuple(counts),
     )
+
+
+
+def simulate_ensemble(scenario: Scenario, runs: int = 25, seed: int = 42) -> dict[str, Any]:
+    """Run reproducible scenarios and estimate per-cell ignition frequencies.
+
+    Each run uses the consecutive seed ``seed + run_index``. The returned
+    probability grid is the fraction of runs in which each cell ignited; it is
+    an empirical scenario frequency, not a calibrated real-world probability.
+    """
+    if isinstance(runs, bool) or not isinstance(runs, int) or not 1 <= runs <= MAX_ENSEMBLE_RUNS:
+        raise ScenarioError(f"runs must be an integer between 1 and {MAX_ENSEMBLE_RUNS}")
+    if isinstance(seed, bool) or not isinstance(seed, int):
+        raise ScenarioError("seed must be an integer")
+
+    results = [simulate(scenario, seed=seed + index) for index in range(runs)]
+    burned_cells = [result.burned_cells for result in results]
+    burned_fractions = [result.burned_fraction for result in results]
+    burned_areas = [result.burned_cells * result.cell_size_m**2 for result in results]
+    spread_steps = [result.spread_steps for result in results]
+
+    def distribution(values: list[float | int]) -> dict[str, float | int]:
+        return {
+            "mean": fmean(values),
+            "median": median(values),
+            "minimum": min(values),
+            "maximum": max(values),
+            "population_stddev": pstdev(values),
+        }
+
+    ignition_counts = [[0 for _ in range(scenario.grid.columns)] for _ in range(scenario.grid.rows)]
+    for result in results:
+        for row_index, row in enumerate(result.ignition_step_grid):
+            for column_index, ignition_step in enumerate(row):
+                if ignition_step >= 0:
+                    ignition_counts[row_index][column_index] += 1
+
+    return {
+        "model": MODEL_NAME,
+        "runs": runs,
+        "seed_start": seed,
+        "seed_end": seed + runs - 1,
+        "grid": {
+            "rows": scenario.grid.rows,
+            "columns": scenario.grid.columns,
+            "cell_size_m": scenario.model.cell_size_m,
+        },
+        "summary": {
+            "burned_cells": distribution(burned_cells),
+            "burned_fraction": distribution(burned_fractions),
+            "estimated_burned_area_m2": distribution(burned_areas),
+            "spread_steps": distribution(spread_steps),
+        },
+        "burn_probability_grid": [
+            [count / runs for count in row] for row in ignition_counts
+        ],
+        "interpretation_note": (
+            "Cell values are empirical ignition frequencies across the supplied seeded scenarios. "
+            "They are not calibrated real-world probabilities or operational forecasts."
+        ),
+    }
