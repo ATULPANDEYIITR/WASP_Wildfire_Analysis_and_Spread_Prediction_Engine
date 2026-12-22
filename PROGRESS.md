@@ -34,11 +34,14 @@
 - Python 1.1.0 wheel built and installed successfully in an isolated target.
 - C++17 configured and built with warnings treated as errors; CTest passed.
 - Credential-pattern scan returned no matches.
+- Local `git clone` could not resolve GitHub due unavailable DNS; a fresh GitHub Actions checkout passed through hosted CI run #15.
 
 ## Hosted verification history
 
 - Previous stable revision `68e6ddf17f0081f015519248bbbd8b181a0b2210` passed GitHub Actions run #8 (Python 3.10, 3.11, 3.12, 3.13, and C++17).
-- The new 1.1.0 improvement commit still needs its own hosted Actions run before the latest main revision can be called green.
+- The 1.1.0 implementation passed GitHub Actions run #15 (ID `51087156656`) on commit `340da4ff78cbfc99340aadf65093cd9aa76fc277`.
+- All five jobs passed: Python 3.10, 3.11, 3.12, 3.13, and C++17.
+- Python jobs installed the package and Ruff, passed lint and compilation, ran all 42 tests, validated and simulated the example, and ran the example ensemble.
 - CI includes lint, compilation, all Python tests, example validation, single-run simulation, ensemble simulation, C++ build, and CTest.
 
 ## Pending

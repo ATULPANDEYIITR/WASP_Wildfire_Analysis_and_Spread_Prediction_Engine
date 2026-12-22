@@ -14,7 +14,7 @@
 - [x] Document installation, usage, scenario fields, ensemble analysis, model assumptions, limitations, architecture, and troubleshooting.
 - [x] Add a changelog, environment template, generated-file exclusions, security policy, and Dependabot configuration.
 - [x] Build and install the Python 1.1.0 wheel in an isolated target and run the installed package smoke test.
-- [ ] Verify the latest improvement commit through hosted GitHub Actions on all Python versions and C++17.
+- [x] Verify the 1.1.0 improvement through hosted GitHub Actions on Python 3.10, 3.11, 3.12, 3.13, and C++17 (run #15 passed).
 - [ ] Create `backup-before-agent` and `v1.1.0` Git tags and a GitHub release when the connected GitHub interface exposes tag/release creation.
 
 ## Milestones
