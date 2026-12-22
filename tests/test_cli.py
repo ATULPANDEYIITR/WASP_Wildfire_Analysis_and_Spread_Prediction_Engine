@@ -94,7 +94,7 @@ class CliTests(unittest.TestCase):
             with contextlib.redirect_stderr(stderr):
                 code = run_cli(["validate", str(nested)])
         self.assertEqual(code, 2)
-        self.assertIn("scenario root must be a JSON object", stderr.getvalue())
+        self.assertIn("scenario JSON nesting is too deep", stderr.getvalue())
 
     def test_ensemble_command_emits_reproducible_summary(self):
         stdout = io.StringIO()
