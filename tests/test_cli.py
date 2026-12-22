@@ -1,0 +1,60 @@
+import contextlib
+import io
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from wasp.cli import run_cli
+
+
+EXAMPLE = Path(__file__).parents[1] / "examples" / "basic_scenario.json"
+
+
+class CliTests(unittest.TestCase):
+    def test_validate_command(self):
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            code = run_cli(["validate", str(EXAMPLE)])
+        self.assertEqual(code, 0)
+        self.assertTrue(json.loads(stdout.getvalue())["valid"])
+
+    def test_run_command_emits_parseable_json(self):
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            code = run_cli(["run", str(EXAMPLE), "--seed", "17"])
+        self.assertEqual(code, 0)
+        result = json.loads(stdout.getvalue())
+        self.assertEqual(result["seed"], 17)
+        self.assertIn("burned_grid", result)
+
+    def test_output_file_is_written(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "nested" / "result.json"
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = run_cli(["run", str(EXAMPLE), "--output", str(output)])
+            self.assertEqual(code, 0)
+            self.assertTrue(output.exists())
+            self.assertIn("summary", json.loads(output.read_text(encoding="utf-8")))
+
+    def test_missing_input_returns_error(self):
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            code = run_cli(["validate", "does-not-exist.json"])
+        self.assertEqual(code, 2)
+        self.assertIn("input file not found", stderr.getvalue())
+
+    def test_invalid_json_returns_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            invalid = Path(directory) / "invalid.json"
+            invalid.write_text("{not-json", encoding="utf-8")
+            stderr = io.StringIO()
+            with contextlib.redirect_stderr(stderr):
+                code = run_cli(["validate", str(invalid)])
+        self.assertEqual(code, 2)
+        self.assertIn("invalid JSON", stderr.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

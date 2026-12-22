@@ -1,9 +1,6 @@
-"""
-WASP_Wildfire_Analysis_and_Spread_Prediction_Engine
-"""
+"""Compatibility entry point for running WASP from a source checkout."""
 
-def main():
-    print("Project initialized successfully.")
+from wasp.cli import main
 
 
 if __name__ == "__main__":

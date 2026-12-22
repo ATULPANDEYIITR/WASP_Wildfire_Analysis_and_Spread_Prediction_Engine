@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wasp-wildfire-engine"
+version = "1.0.0"
+description = "A reproducible grid-based wildfire spread scenario simulator"
+readme = "README.md"
+requires-python = ">=3.10"
+authors = [{ name = "Atul Pandey" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["ruff>=0.8,<1"]
+
+[project.scripts]
+wasp = "wasp.cli:main"
+
+[tool.setuptools]
+packages = ["wasp"]
