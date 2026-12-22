@@ -1,6 +1,12 @@
 import unittest
 
-from wasp import Scenario, ScenarioError, simulate, simulate_ensemble, spread_probability
+from wasp import (
+    Scenario,
+    ScenarioError,
+    simulate,
+    simulate_ensemble,
+    spread_probability,
+)
 
 
 def small_scenario(**overrides):
