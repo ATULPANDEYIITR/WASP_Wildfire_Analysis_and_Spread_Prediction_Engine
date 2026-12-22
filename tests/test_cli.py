@@ -8,6 +8,7 @@ from pathlib import Path
 from wasp.cli import run_cli
 
 
+
 EXAMPLE = Path(__file__).parents[1] / "examples" / "basic_scenario.json"
 
 

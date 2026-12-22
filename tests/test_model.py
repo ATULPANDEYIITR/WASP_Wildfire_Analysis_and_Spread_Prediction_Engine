@@ -140,8 +140,8 @@ class SimulationTests(unittest.TestCase):
 
     def test_wind_alignment_changes_spread_probability(self):
         common = {
-            "base_probability":0.35, fuel_load=0.8, moisture=0.2,
-            "wind_speed_kmh":30, uphill_gradient=0, uphill_sensitivity=1,
+            "base_probability":0.35, "fuel_load": 0.8, "moisture": 0.2,
+            "wind_speed_kmh":30, "uphill_gradient": 0, "uphill_sensitivity": 1,
             "distance_factor":1,
         }
         downwind = spread_probability(**common, wind_alignment=1)
@@ -150,8 +150,8 @@ class SimulationTests(unittest.TestCase):
 
     def test_wet_fuel_reduces_spread_probability(self):
         common = {
-            "base_probability":0.35, fuel_load=0.8, wind_speed_kmh=0,
-            "wind_alignment":0, uphill_gradient=0, uphill_sensitivity=1,
+            "base_probability":0.35, "fuel_load": 0.8, "wind_speed_kmh": 0,
+            "wind_alignment":0, "uphill_gradient": 0, "uphill_sensitivity": 1,
             "distance_factor":1,
         }
         dry = spread_probability(**common, moisture=0)
@@ -160,8 +160,8 @@ class SimulationTests(unittest.TestCase):
 
     def test_uphill_gradient_increases_spread_probability(self):
         common = {
-            "base_probability":0.35, fuel_load=0.8, moisture=0.2,
-            "wind_speed_kmh":0, wind_alignment=0, uphill_sensitivity=1,
+            "base_probability":0.35, "fuel_load": 0.8, "moisture": 0.2,
+            "wind_speed_kmh":0, "wind_alignment": 0, "uphill_sensitivity": 1,
             "distance_factor":1,
         }
         uphill = spread_probability(**common, uphill_gradient=0.2)
