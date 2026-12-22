@@ -32,12 +32,12 @@ def _write_json_atomic(path: Path, payload: dict) -> None:
     temporary_name: str | None = None
     try:
         with tempfile.NamedTemporaryFile(
-            mode="w", encoding="utf-8", newline="\\n", dir=parent,
+            mode="w", encoding="utf-8", newline="", dir=parent,
             prefix=f".{path.name}.", suffix=".tmp", delete=False,
         ) as stream:
             temporary_name = stream.name
             json.dump(payload, stream, indent=2, ensure_ascii=False, allow_nan=False)
-            stream.write("\\n")
+            stream.write("\n")
         os.replace(temporary_name, path)
     except OSError:
         if temporary_name:
