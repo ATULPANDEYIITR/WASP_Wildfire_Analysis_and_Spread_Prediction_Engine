@@ -1,9 +1,9 @@
 import contextlib
 import io
 import json
-from pathlib import Path
 import tempfile
 import unittest
+from pathlib import Path
 
 from wasp.cli import run_cli
 

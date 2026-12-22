@@ -7,10 +7,11 @@ weather, fuel, terrain, and incident information.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
 import random
-from typing import Any, Mapping
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Any
 
 
 MODEL_NAME = "WASP grid spread model"
@@ -78,7 +79,7 @@ class Grid:
         return len(self.fuel_load[0])
 
     @classmethod
-    def from_dict(cls, data: Mapping[str, Any]) -> "Grid":
+    def from_dict(cls, data: Mapping[str, Any]) -> Grid:
         if not isinstance(data, Mapping):
             raise ScenarioError("grid must be an object")
         fuel = _matrix(data.get("fuel_load"), "fuel_load", bounded=True)
@@ -98,7 +99,7 @@ class Weather:
     wind_direction_deg: float = 0.0
 
     @classmethod
-    def from_dict(cls, data: Mapping[str, Any] | None) -> "Weather":
+    def from_dict(cls, data: Mapping[str, Any] | None) -> Weather:
         if data is None:
             data = {}
         if not isinstance(data, Mapping):
@@ -118,7 +119,7 @@ class ModelConfig:
     uphill_sensitivity: float = 1.0
 
     @classmethod
-    def from_dict(cls, data: Mapping[str, Any] | None) -> "ModelConfig":
+    def from_dict(cls, data: Mapping[str, Any] | None) -> ModelConfig:
         if data is None:
             data = {}
         if not isinstance(data, Mapping):
@@ -144,7 +145,7 @@ class Scenario:
     model: ModelConfig
 
     @classmethod
-    def from_dict(cls, data: Mapping[str, Any]) -> "Scenario":
+    def from_dict(cls, data: Mapping[str, Any]) -> Scenario:
         if not isinstance(data, Mapping):
             raise ScenarioError("scenario root must be a JSON object")
         grid = Grid.from_dict(data.get("grid"))

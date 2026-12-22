@@ -5,10 +5,10 @@ from __future__ import annotations
 import argparse
 import json
 import os
-from pathlib import Path
 import sys
 import tempfile
-from typing import Sequence
+from collections.abc import Sequence
+from pathlib import Path
 
 from .model import Scenario, ScenarioError, simulate
 

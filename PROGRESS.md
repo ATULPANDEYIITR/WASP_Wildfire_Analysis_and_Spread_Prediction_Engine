@@ -9,6 +9,9 @@
 - Inspected all five tracked files, both commits, branch protection, rulesets, issues, pull requests, releases, and Actions history.
 - Confirmed the starting Python and C++ programs were initialization-only stubs, with no existing tests or CI.
 - Added a validated Python wildfire grid model, JSON CLI, example scenario, Python package metadata, C++17 probability reference kernel, regression tests, CMake/CTest, CI workflow, documentation scaffolding, and repository hygiene files.
+- Published the implementation to `main` in Conventional Commit changes: `2a2681f550f147932ed913c10ecd0fb29c0b8038` and `068fc52708e3c150e2830ff5c87bcc37ade45c62`.
+- Corrected the CLI's atomic JSON output newline handling after inspecting the committed file through GitHub.
+- Diagnosed hosted Ruff findings from the first CI run and corrected import sorting, type imports, forward annotations, and test literal style in this change.
 
 ## Baseline
 
@@ -20,11 +23,9 @@
 
 ## Pending
 
-- Review the complete diff and scan for credential-like strings.
-- Publish changes to `main` in stable, reviewable commits.
-- Verify the hosted GitHub Actions run.
-- Fresh-checkout verification and hosted CI confirmation remain pending until the change is published.
-- A local Ruff lint run could not be performed because Ruff was not preinstalled and this execution environment cannot reach the package index; the CI job installs the declared development extra and runs Ruff.
+- Verify that the latest hosted GitHub Actions run passes all Python matrix jobs and the C++17 job.
+- Confirm clean-runner installation, build, tests, and example execution using the README workflow.
+- Create a release tag if a tag-creation operation becomes available through the connected GitHub interface.
 
 ## Local verification completed
 
@@ -36,5 +37,6 @@
 
 ## Limitations
 
-- The connected GitHub interface does not expose a tag-creation operation. The original state is preserved by the verified backup branch; no tag is claimed.
+- The connected GitHub interface does not expose a tag-creation operation. The original state is preserved by the verified `backup-before-agent` branch; no backup tag or release tag is claimed.
 - Deployment is not applicable to this dependency-free command-line simulator and no hosting configuration exists.
+- Ruff is installed and run in hosted CI; it could not be installed in the local execution container because the package index was unreachable.

@@ -139,31 +139,31 @@ class SimulationTests(unittest.TestCase):
         self.assertGreaterEqual(probability, 0)
 
     def test_wind_alignment_changes_spread_probability(self):
-        common = dict(
-            base_probability=0.35, fuel_load=0.8, moisture=0.2,
-            wind_speed_kmh=30, uphill_gradient=0, uphill_sensitivity=1,
-            distance_factor=1,
-        )
+        common = {
+            "base_probability":0.35, fuel_load=0.8, moisture=0.2,
+            "wind_speed_kmh":30, uphill_gradient=0, uphill_sensitivity=1,
+            "distance_factor":1,
+        }
         downwind = spread_probability(**common, wind_alignment=1)
         upwind = spread_probability(**common, wind_alignment=-1)
         self.assertGreater(downwind, upwind)
 
     def test_wet_fuel_reduces_spread_probability(self):
-        common = dict(
-            base_probability=0.35, fuel_load=0.8, wind_speed_kmh=0,
-            wind_alignment=0, uphill_gradient=0, uphill_sensitivity=1,
-            distance_factor=1,
-        )
+        common = {
+            "base_probability":0.35, fuel_load=0.8, wind_speed_kmh=0,
+            "wind_alignment":0, uphill_gradient=0, uphill_sensitivity=1,
+            "distance_factor":1,
+        }
         dry = spread_probability(**common, moisture=0)
         wet = spread_probability(**common, moisture=1)
         self.assertGreater(dry, wet)
 
     def test_uphill_gradient_increases_spread_probability(self):
-        common = dict(
-            base_probability=0.35, fuel_load=0.8, moisture=0.2,
-            wind_speed_kmh=0, wind_alignment=0, uphill_sensitivity=1,
-            distance_factor=1,
-        )
+        common = {
+            "base_probability":0.35, fuel_load=0.8, moisture=0.2,
+            "wind_speed_kmh":0, wind_alignment=0, uphill_sensitivity=1,
+            "distance_factor":1,
+        }
         uphill = spread_probability(**common, uphill_gradient=0.2)
         level = spread_probability(**common, uphill_gradient=0)
         self.assertGreater(uphill, level)
