@@ -10,6 +10,7 @@ import tempfile
 from collections.abc import Sequence
 from pathlib import Path
 
+from .analysis import SENSITIVITY_PARAMETERS, analyze_sensitivity
 from .model import Scenario, ScenarioError, simulate, simulate_ensemble
 
 MAX_SCENARIO_BYTES = 32 * 1024 * 1024
