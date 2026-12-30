@@ -1,5 +1,16 @@
 # WASP progress
 
+## Current development milestone: parameter sensitivity (2026-12-30)
+
+- Created the dedicated branch `feature/parameter-sensitivity-analysis` from the verified `main` head `53e1b7dd3dee0cc4d4868642200ce4ca3efa7c3f`; the default branch has not been changed.
+- Added `wasp/analysis.py` with one-factor-at-a-time sensitivity evaluation for six explicitly supported weather/model parameters.
+- Added same-seed baseline comparisons and deltas for burned cells, burned fraction, estimated burned area, and spread steps.
+- Added a public `analyze_sensitivity` Python API and a `wasp sensitivity` CLI command with a 25-value limit, range checks, duplicate rejection, and fixed-seed execution.
+- Added `tests/test_analysis.py` and CLI regression cases for reproducibility, boundaries, unsupported parameters, integer-only inputs, output structure, and file writing.
+- Bumped Python and CMake package metadata to 1.2.0 and updated README, PLAN, and CHANGELOG.
+- Current GitHub branch contains 13 implementation commits through the documentation and release metadata changes. The progress record is being updated in this commit.
+- Hosted pull-request CI is pending. No test or build result for the new feature is claimed until GitHub Actions completes.
+
 ## Completed
 
 - Verified repository metadata and authenticated GitHub identity; administrator, pull, and push permissions are available on default branch `main`.
