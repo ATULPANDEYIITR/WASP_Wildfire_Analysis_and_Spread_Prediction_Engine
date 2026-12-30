@@ -8,8 +8,11 @@
 - Added a public `analyze_sensitivity` Python API and a `wasp sensitivity` CLI command with a 25-value limit, range checks, duplicate rejection, and fixed-seed execution.
 - Added `tests/test_analysis.py` and CLI regression cases for reproducibility, boundaries, unsupported parameters, integer-only inputs, output structure, and file writing.
 - Bumped Python and CMake package metadata to 1.2.0 and updated README, PLAN, and CHANGELOG.
-- Current GitHub branch contains 13 implementation commits through the documentation and release metadata changes. The progress record is being updated in this commit.
-- Hosted pull-request CI is pending. No test or build result for the new feature is claimed until GitHub Actions completes.
+- The feature branch contains 17 implementation commits ahead of `main`, with 12 changed files; this progress update is the next documentation commit.
+- Hosted GitHub Actions run #20 passed on implementation/CI commit `de085b3bf4e770c0b277d0b9a1eeb5c71cee6648`: Python 3.10, 3.11, 3.12, 3.13, and C++17 all succeeded.
+- All five Python/C++ jobs passed. Python checks included Ruff, compilation, 55 unit/CLI tests, scenario validation, single-run simulation, ensemble execution, and the new sensitivity CLI smoke test; C++ build and CTest passed.
+- The first pull-request run identified Ruff PYI041 on one numeric annotation. The annotation was corrected in commit `3658fd861e4e065c1ec22a225fee0d3e79d50201`; the corrected implementation and subsequent CI smoke test passed.
+- Verification was performed on GitHub-hosted runners from a clean checkout. No local test execution is claimed for this session.
 
 ## Completed
 
