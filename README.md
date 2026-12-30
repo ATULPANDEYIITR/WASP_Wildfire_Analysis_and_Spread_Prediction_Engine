@@ -11,6 +11,7 @@ WASP is a reproducible, grid-based wildfire spread **scenario simulator**. It mo
 - Uses synchronous 8-neighbour spread and a one-step burning front.
 - Uses explicit random seeds for reproducible stochastic scenarios.
 - Offers repeated-run ensemble analysis with per-cell empirical ignition frequencies and burned-area distributions.
+- Offers one-factor-at-a-time sensitivity analysis for supported weather and model parameters, with same-seed baseline comparisons and metric deltas.
 - Validates direct model inputs, rejects duplicate JSON keys, and bounds scenario file size and raster dimensions.
 - Produces burned-cell counts, burned fraction, estimated area, last ignition step, and per-cell ignition steps.
 - Offers `validate`, `run`, and `ensemble` commands with JSON output.
@@ -30,6 +31,7 @@ Run from the repository root:
 python main.py validate examples/basic_scenario.json
 python main.py run examples/basic_scenario.json --seed 42 --output results/run-42.json
 python main.py ensemble examples/basic_scenario.json --runs 25 --seed 42 --output results/ensemble-42.json
+python main.py sensitivity examples/basic_scenario.json --parameter model.base_spread_probability --values 0.2,0.35,0.5 --seed 42 --output results/sensitivity.json
 ```
 
 To print the simulation JSON directly to the terminal:
@@ -130,6 +132,30 @@ The `run` command returns or writes a JSON document containing:
 
 The area is a geometric estimate (`burned cells × cell size²`) and does not account for geospatial projection distortion or sub-cell fire boundaries. Ensemble outputs provide distributions rather than a single cell-level ignition timeline.
 
+## Parameter sensitivity analysis
+
+Use `sensitivity` to evaluate how changing one supported parameter affects the same scenario while holding all other inputs and the random seed constant:
+
+```bash
+python main.py sensitivity examples/basic_scenario.json \
+  --parameter model.base_spread_probability \
+  --values 0.2,0.35,0.5 --seed 42 \
+  --output results/sensitivity.json
+```
+
+The command reports the baseline scenario, one result per requested value, and deltas for burned cells, burned fraction, estimated burned area, and spread steps. The fixed seed makes each comparison reproducible; it does not turn the result into a statistical confidence interval.
+
+Supported parameters are:
+
+- `weather.wind_speed_kmh`: 0 to 100 km/h.
+- `weather.wind_direction_deg`: 0 to less than 360 degrees.
+- `model.base_spread_probability`: greater than 0 and at most 1.
+- `model.max_steps`: integer from 1 to 10,000.
+- `model.cell_size_m`: greater than 0 and at most 10,000 metres.
+- `model.uphill_sensitivity`: 0 to 2.
+
+Supply 1 to 25 unique numeric values. Each requested value adds one simulation in addition to the baseline. The analysis changes only the selected parameter, so it does not test interactions between multiple changing inputs. Results are conditional on the selected scenario, model assumptions, and seed; they are not calibrated real-world fire forecasts or operational guidance.
+
 ## C++ reference kernel
 
 The C++ target implements the same per-neighbour probability factors as a small reference component. It is not a separate full raster simulator. Build and test it with:
@@ -177,6 +203,7 @@ main.cpp -> include/wasp/spread_probability.hpp (optional C++17 reference)
 ```
 
 - `wasp/model.py`: scenario schema validation, probability factors, single-run simulation, and repeat-run ensemble statistics.
+- `wasp/analysis.py`: bounded one-factor-at-a-time sensitivity analysis with same-seed baseline deltas.
 - `wasp/cli.py`: bounded file handling, duplicate-key detection, command parsing, validation, and atomic result writing.
 - `tests/`: validation, deterministic simulation, model edge cases, and CLI coverage.
 - `examples/`: example scenario inputs.
