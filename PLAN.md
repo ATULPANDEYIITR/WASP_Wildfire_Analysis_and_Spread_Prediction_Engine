@@ -12,10 +12,11 @@
 - [x] Harden direct probability inputs, duplicate JSON keys, UTF-8 handling, file size, raster size, and oversized numeric values.
 - [x] Add continuous integration for Python 3.10 through 3.13 and the C++17 build.
 - [x] Document installation, usage, scenario fields, ensemble analysis, model assumptions, limitations, architecture, and troubleshooting.
+- [x] Add a bounded one-factor-at-a-time sensitivity API and CLI with same-seed baselines, metric deltas, parameter-range validation, and regression tests.
 - [x] Add a changelog, environment template, generated-file exclusions, security policy, and Dependabot configuration.
 - [x] Build and install the Python 1.1.0 wheel in an isolated target and run the installed package smoke test.
 - [x] Verify the 1.1.0 improvement through hosted GitHub Actions on Python 3.10, 3.11, 3.12, 3.13, and C++17 (run #15 passed).
-- [ ] Create `backup-before-agent` and `v1.1.0` Git tags and a GitHub release when the connected GitHub interface exposes tag/release creation.
+- [ ] Create `backup-before-agent` and `v1.2.0` Git tags and a GitHub release when the connected GitHub interface exposes tag/release creation.
 
 ## Milestones
 
@@ -25,6 +26,7 @@
 4. **Quality and automation**: add regression tests, CMake/CTest, CI, security guidance, and dependency-update configuration.
 5. **Documentation and release**: complete project documentation and verify from a clean hosted checkout; publish tags/release when write support is available.
 6. **Scenario uncertainty and input hardening**: add repeat-run ensemble statistics, empirical cell-frequency grids, parser safeguards, and bounded input sizes.
+7. **Parameter sensitivity**: compare supported weather and model parameter values against a same-seed baseline, with bounded inputs, reproducible metrics, and CLI/API access.
 
 ## Decisions
 
@@ -35,5 +37,6 @@
 - Ensemble cell values are empirical ignition frequencies across the selected seed set, not calibrated real-world probabilities.
 - Scenario JSON files are limited to 32 MiB and each raster layer is limited to 250,000 cells to bound processing and memory use.
 - `spread_steps` means the latest step at which a new cell ignited; empty final rounds do not inflate the count.
+- One-factor sensitivity runs change only the named parameter and reuse one random seed; they do not estimate parameter interactions or statistical confidence intervals.
 - The simulator is a transparent educational scenario model. It is not validated for incident operations or life-safety decisions.
 - No third-party runtime dependencies, credentials, paid infrastructure, visibility changes, or license changes are introduced.
