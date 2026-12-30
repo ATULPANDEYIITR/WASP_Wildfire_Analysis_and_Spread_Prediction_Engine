@@ -70,7 +70,7 @@ def _validated_values(parameter: str, values: Sequence[int | float]) -> list[int
 def _with_parameter(
     scenario: Scenario,
     parameter: str,
-    value: int | float,
+    value: float,
 ) -> Scenario:
     section, field, *_ = _PARAMETER_RULES[parameter]
     if section == "weather":
