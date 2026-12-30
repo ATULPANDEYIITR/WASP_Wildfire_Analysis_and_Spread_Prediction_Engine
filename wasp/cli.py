@@ -67,6 +67,24 @@ def _write_json_atomic(path: Path, payload: dict) -> None:
         raise
 
 
+def _parse_sensitivity_values(raw: str) -> list[int | float]:
+    """Parse comma-separated integer/decimal values for the sensitivity CLI."""
+    tokens = raw.split(",")
+    if not tokens or any(not token.strip() for token in tokens):
+        raise argparse.ArgumentTypeError("values must be a comma-separated list of numbers")
+    parsed: list[int | float] = []
+    for token in tokens:
+        value = token.strip()
+        try:
+            parsed.append(int(value, 10))
+        except ValueError:
+            try:
+                parsed.append(float(value))
+            except ValueError as exc:
+                raise argparse.ArgumentTypeError(f"invalid sensitivity value: {value}") from exc
+    return parsed
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="wasp",
@@ -84,6 +102,25 @@ def build_parser() -> argparse.ArgumentParser:
     ensemble.add_argument("--runs", type=int, default=25, help="number of seeded runs (1..100; default: 25)")
     ensemble.add_argument("--seed", type=int, default=42, help="first random seed (default: 42)")
     ensemble.add_argument("--output", type=Path, help="write result JSON to this path; stdout when omitted")
+    sensitivity = commands.add_parser(
+        "sensitivity",
+        help="measure the effect of changing one scenario parameter at a time",
+    )
+    sensitivity.add_argument("input", type=Path, help="path to scenario JSON")
+    sensitivity.add_argument(
+        "--parameter",
+        required=True,
+        choices=SENSITIVITY_PARAMETERS,
+        help="single parameter to vary",
+    )
+    sensitivity.add_argument(
+        "--values",
+        required=True,
+        type=_parse_sensitivity_values,
+        help="comma-separated values to evaluate (up to 25)",
+    )
+    sensitivity.add_argument("--seed", type=int, default=42, help="fixed random seed (default: 42)")
+    sensitivity.add_argument("--output", type=Path, help="write result JSON to this path; stdout when omitted")
     return parser
 
 
@@ -101,9 +138,16 @@ def run_cli(argv: Sequence[str] | None = None) -> int:
             }
         elif args.command == "run":
             response = simulate(scenario, seed=args.seed).to_dict()
-        else:
+        elif args.command == "ensemble":
             response = simulate_ensemble(scenario, runs=args.runs, seed=args.seed)
-        if args.command in {"run", "ensemble"} and args.output is not None:
+        else:
+            response = analyze_sensitivity(
+                scenario,
+                parameter=args.parameter,
+                values=args.values,
+                seed=args.seed,
+            )
+        if args.command in {"run", "ensemble", "sensitivity"} and args.output is not None:
             try:
                 _write_json_atomic(args.output, response)
             except OSError as exc:
