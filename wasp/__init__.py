@@ -19,4 +19,4 @@ __all__ = [
     "SimulationResult", "Weather", "analyze_sensitivity", "simulate", "simulate_ensemble", "spread_probability",
 ]
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
