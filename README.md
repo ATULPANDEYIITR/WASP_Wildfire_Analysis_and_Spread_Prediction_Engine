@@ -14,7 +14,7 @@ WASP is a reproducible, grid-based wildfire spread **scenario simulator**. It mo
 - Offers one-factor-at-a-time sensitivity analysis for supported weather and model parameters, with same-seed baseline comparisons and metric deltas.
 - Validates direct model inputs, rejects duplicate JSON keys, and bounds scenario file size and raster dimensions.
 - Produces burned-cell counts, burned fraction, estimated area, last ignition step, and per-cell ignition steps.
-- Offers `validate`, `run`, and `ensemble` commands with JSON output.
+- Offers `validate`, `run`, `ensemble`, and `sensitivity` commands with JSON output.
 - Includes a small C++17 reference probability kernel and CTest self-test.
 
 ## Requirements
@@ -46,6 +46,7 @@ The same commands can be run as a module:
 python -m wasp.cli validate examples/basic_scenario.json
 python -m wasp.cli run examples/basic_scenario.json --seed 42
 python -m wasp.cli ensemble examples/basic_scenario.json --runs 25 --seed 42
+python -m wasp.cli sensitivity examples/basic_scenario.json --parameter model.base_spread_probability --values 0.2,0.35,0.5 --seed 42
 ```
 
 Install as a local command-line package (optional):
@@ -55,6 +56,7 @@ python -m pip install .
 wasp validate examples/basic_scenario.json
 wasp run examples/basic_scenario.json --seed 42 --output results/run.json
 wasp ensemble examples/basic_scenario.json --runs 25 --seed 42 --output results/ensemble.json
+wasp sensitivity examples/basic_scenario.json --parameter model.base_spread_probability --values 0.2,0.35,0.5 --seed 42 --output results/sensitivity.json
 ```
 
 ## Scenario format
