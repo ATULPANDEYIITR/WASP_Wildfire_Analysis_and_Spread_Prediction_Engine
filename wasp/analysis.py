@@ -27,6 +27,8 @@ _PARAMETER_RULES: dict[str, tuple[str, str, float, float, bool, bool, bool]] = {
     "model.uphill_sensitivity": ("model", "uphill_sensitivity", 0.0, 2.0, False, False, False),
 }
 
+SENSITIVITY_PARAMETERS = tuple(sorted(_PARAMETER_RULES))
+
 
 def _validated_values(parameter: str, values: Sequence[int | float]) -> list[int | float]:
     if parameter not in _PARAMETER_RULES:
