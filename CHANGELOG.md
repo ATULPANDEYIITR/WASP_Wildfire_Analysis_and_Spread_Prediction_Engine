@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 - 2026-12-30
+
+- Add one-factor-at-a-time sensitivity analysis for supported weather and model parameters.
+- Compare each parameter value with a same-seed baseline and report burned-area and spread-metric deltas.
+- Add a bounded sensitivity CLI workflow, public Python API, and regression coverage for validation and reproducibility.
+- Bump the Python package and CMake project version to 1.2.0.
+
 ## 1.1.0 - 2026-12-22
 
 - Add reproducible multi-run ensemble analysis and per-cell empirical ignition-frequency grids.

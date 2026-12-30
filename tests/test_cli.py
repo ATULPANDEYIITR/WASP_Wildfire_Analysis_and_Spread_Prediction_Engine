@@ -131,5 +131,37 @@ class CliTests(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("runs must be an integer", stderr.getvalue())
 
+    def test_sensitivity_command_emits_comparable_results(self):
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            code = run_cli([
+                "sensitivity", str(EXAMPLE),
+                "--parameter", "model.base_spread_probability",
+                "--values", "0.2,0.35,0.5",
+                "--seed", "17",
+            ])
+        self.assertEqual(code, 0)
+        result = json.loads(stdout.getvalue())
+        self.assertEqual(result["analysis"], "one_factor_at_a_time_sensitivity")
+        self.assertEqual(result["seed"], 17)
+        self.assertEqual(
+            [item["value"] for item in result["observations"]],
+            [0.2, 0.35, 0.5],
+        )
+
+    def test_sensitivity_output_file_is_written(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "nested" / "sensitivity.json"
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                code = run_cli([
+                    "sensitivity", str(EXAMPLE),
+                    "--parameter", "weather.wind_speed_kmh",
+                    "--values", "0,20",
+                    "--output", str(output),
+                ])
+            self.assertEqual(code, 0)
+            self.assertEqual(len(json.loads(output.read_text(encoding="utf-8"))["observations"]), 2)
+
 if __name__ == "__main__":
     unittest.main()
